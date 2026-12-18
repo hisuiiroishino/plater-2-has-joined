@@ -6,6 +6,7 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
@@ -28,6 +29,7 @@ const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(36, 1920 / 1152, .1, 200);
 const comp = new EffectComposer(R);
 comp.addPass(new RenderPass(scene, cam));
+let ao = null; if (!MOBILE) { try { ao = new GTAOPass(scene, cam, 1600, 960); ao.updateGtaoMaterial({radius: .45, distanceExponent: 1.5, thickness: 1, scale: 1.1, samples: 12}); ao.blendIntensity = .85; comp.addPass(ao); } catch (err) { ao = null; } } // soft contact shadows on computers
 const bloom = new UnrealBloomPass(new THREE.Vector2(MOBILE ? 480 : 800, MOBILE ? 288 : 480), .35, .5, .9);
 comp.addPass(bloom); comp.addPass(new OutputPass());
 
@@ -403,7 +405,7 @@ function updDanceFloor(t) { const T = world && world.userData.danceTiles; if (!T
   T.forEach((m, i) => { const ph_ = Math.floor(t * 2.2) + i * 7; const on = (ph_ * 2654435761 >>> 0) % 3 !== 0; m.material.emissive.set(cols[(ph_ + i) % 5]); m.material.emissiveIntensity = on ? .9 : .08; }); }
 /* ---------- characters ---------- */
 const TPL = {}; let tplVer = 0;
-(async () => { for (const k of ['tess', 'matt', 'eve', 'cute']) { try { if (window.__GLB && window.__GLB[k]) { TPL[k] = await loadGlbChar(THREE, GLTFLoader, SkeletonUtils, window.__GLB[k], k === 'matt' ? {slim: {tops: .28, bottoms: .15, 'body_00_skin': .55}} : {}); tplVer++; } } catch (err) { console.warn('model load failed', k, err); } } })();
+(async () => { for (const k of ['tess', 'matt', 'eve', 'cute']) { try { if (window.__GLB && window.__GLB[k]) { TPL[k] = await loadGlbChar(THREE, GLTFLoader, SkeletonUtils, window.__GLB[k], k === 'matt' ? {slim: {tops: .28, bottoms: .15, 'body_00_skin': .55}} : k === 'eve' ? {earfix: {mat: 'Face_00_SKIN', x0: .084, xmax: .133, yc: 1.44}} : {}); tplVer++; } } catch (err) { console.warn('model load failed', k, err); } } })();
 function lookId(e) { for (const k in LOOKS) if (LOOKS[k] === e.look) return k; return e.id || 'friend'; }
 function variantFor(lid, L) {
   const male = !L.long;
@@ -541,7 +543,7 @@ const DRESS = {
   wedding(w) { for (let r = 0; r < 3; r++) for (let i = 0; i <= 40; i++) { const x = i * .6, y = 3.1 - Math.sin(i / 40 * Math.PI) * .5 + r * .05; mesh(SPH(.045, 8, 6), EM('#fff4c8', 1.6), x, y, 1.2 + r * 1.3 + Math.sin(i / 3 + r) * .3, w); } },
   faire(w) { for (let i = 0; i < 40; i++) { const x = i * .6 + .2, z = .4; const fl = mesh(new THREE.ConeGeometry(.12, .25, 3), M(['#c0392b', '#f1c40f', '#2e6fb0', '#7a2e5a'][i % 4], {side: THREE.DoubleSide, roughness: 1}), x, 3.0 - Math.sin(i / 39 * Math.PI) * .4, z, w); fl.rotation.x = Math.PI; }
     for (let i = 0; i < 18; i++) { const g = grp(w, -6 + i * 2.2, 0, -5 - hash(i, 9) * 4); tree({tree: i % 3 ? 'oak' : 'pine', ts: 1.3, tx: 'fall'}, g); } },
-  lake(w) {},
+  lake(w) { for (const x of [5.4, 9.4, 14.6, 18.6]) ph('fancy_picture_frame_01', w, 'w', .7, x, 1.35, 2 * TILE + .06); ph('potted_plant_04', w, 'h', 1.2, 1.3, 0, 2.3); ph('potted_plant_04', w, 'h', 1.2, 22.7, 0, 2.3); ph('ArmChair_01', w, 'w', .9, 9.2, 0, 4.4, .5); },
   bar(w) { for (let i = 0; i < 7; i++) ph('bar_chair_round_01', w, 'h', .8, .9 + i * 1.05, 0, 4.15, 0); },
   condo(w) { ph('potted_plant_04', w, 'h', 1.1, 22.6, 0, 3.0); ph('coffee_table_round_01', w, 'w', .8, 16.6, 0, 9.6); },
   xmas(w) { ph('coffee_table_round_01', w, 'w', .8, 5.6, 0, 7.2); },
@@ -784,7 +786,7 @@ const R3 = window.R3 = {
       v.g.visible = !e.hidden; updChar(e, v, dt, t); }
     for (const [e, v] of charCache) if (!liveC.has(e)) { world.remove(v.g); charCache.delete(e); }
     if (world.userData.water) world.userData.water.material.color.offsetHSL(0, 0, 0);
-    updDanceFloor(t); updLights(t); FX.update(dt, t); updCamera(dt);
+    if (ao) ao.enabled = !world.userData.outdoor; updDanceFloor(t); updLights(t); FX.update(dt, t); updCamera(dt);
     comp.render(); overlay();
   },
   hide() { R.domElement.style.display = 'none'; cvs.style.background = ''; },

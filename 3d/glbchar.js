@@ -36,6 +36,11 @@ export async function loadGlbChar(THREE, GLTFLoader, SkeletonUtils, url, opts = 
     });
     o.material = Array.isArray(o.material) ? nm : nm[0];
   });
+  // round off pointed (elf) ears baked into a face mesh: opts.earfix = {mat, x0, xmax, yc}
+  if (opts.earfix) { const f = opts.earfix; src.traverse(o => { if (!o.isMesh) return; const mn = (Array.isArray(o.material) ? o.material[0] : o.material).name; if (!mn.includes(f.mat)) return;
+    const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), ax = Math.abs(x); if (ax <= f.x0) continue; const t = Math.min(1, (ax - f.x0) / (f.xmax - f.x0)), y = P.getY(i);
+      P.setX(i, Math.sign(x) * (f.x0 + (ax - f.x0) * .28)); P.setY(i, y - t * (y - f.yc) * .75); }
+    P.needsUpdate = true; o.geometry.computeVertexNormals(); }); }
   // tighter fit: pull clothing vertices toward their bone's axis (bind pose), e.g. opts.slim = {tops: .25}
   if (opts.slim) { src.updateMatrixWorld(true); src.traverse(o => {
     if (!o.isSkinnedMesh) return; const mn = (Array.isArray(o.material) ? o.material[0] : o.material).name.toLowerCase();
@@ -84,7 +89,7 @@ export async function loadGlbChar(THREE, GLTFLoader, SkeletonUtils, url, opts = 
       const B = {}; inst.traverse(o => { if (o.isBone || o.type === 'Bone' || /^DEF-/.test(o.name)) { const n = o.name.replace(/_\d+$/, '').replace(/[.:]/g, ''); if (!B[n]) B[n] = o; } });
       const rest = new Map(); for (const k in B) rest.set(B[k], B[k].quaternion.clone());
       const restY = holder.position.y;
-      let pose = 'stand', phase = Math.random() * 10;
+      let pose = 'stand', phase = Math.random() * 10, wb = 0;
       const qW = new THREE.Quaternion(), qP = new THREE.Quaternion(), qR = new THREE.Quaternion(), v = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), rootQ = new THREE.Quaternion();
       function aim(name, dir) { // point bone's +Y along dir (character space)
         const b = B[name.replace(/[.:]/g, '')]; if (!b) return;
@@ -108,16 +113,17 @@ export async function loadGlbChar(THREE, GLTFLoader, SkeletonUtils, url, opts = 
       };
       function chain(kind, side, dirA, dirB, dirC) { const [a, b, c] = LIMB[kind](side); aim(a, dirA); aim(a + '001', dirA); if (dirB) { aim(b, dirB); aim(b + '001', dirB); } if (dirC) aim(c, dirC); }
       const HEAD = B['mixamorigHead'] || B['DEF-spine006'];
+      const HIPS = B['mixamorigHips'] || B['DEF-spine'], CHEST = B['mixamorigSpine2'] || B['DEF-spine003'];
       const V = (x, y, z) => new THREE.Vector3(x, y, z);
       const api = {
         root, bones: B,
         setPose(p) { pose = p; },
         update(t, dt, speed = 0) {
           for (const [b, q] of rest) b.quaternion.copy(q);
-          holder.position.y = restY; holder.rotation.z = 0;
+          holder.position.y = restY; holder.position.x = 0; holder.rotation.z = 0;
           root.updateMatrixWorld(true);
           root.getWorldQuaternion(rootQ);
-          phase += dt * (speed > 0 ? 8.5 : 1);
+          phase += dt * (speed > 0 ? 8.5 : wb > .05 ? 8.5 * wb : 1);
           const br = Math.sin(t * 1.7 + phase);
           if (pose === 'sit') {
             holder.position.y = restY - (vo.sitDrop || .42) * (vo.height || 1.65) / 1.65;
@@ -138,17 +144,17 @@ export async function loadGlbChar(THREE, GLTFLoader, SkeletonUtils, url, opts = 
               else { ua = V(x * .35, -.25 + dip * .3, 1); fa = V(-x * .45, .35 + dip * .4, .8); }                                                                              // bounce & clap
               chain('arm', SD, ua, fa, null); }
             if (HEAD) HEAD.rotation.z += Math.sin(bt * P / 2) * .12;
-          } else if (speed > 0) {
-            const sw = Math.sin(phase);
+          } else { // walk <-> idle, blended so starts and stops ease in and out
+            wb += ((speed > 0 ? 1 : 0) - wb) * Math.min(1, dt * 7); const w = wb * wb * (3 - 2 * wb);
+            const sw = Math.sin(phase), cw = Math.cos(phase), L = (a, b) => a.lerp(b, w);
+            if (HIPS) { HIPS.rotation.y += sw * .13 * w; HIPS.rotation.z += sw * .035 * w; }
+            if (CHEST) { CHEST.rotation.y -= sw * .19 * w; CHEST.rotation.x += .05 * w; }
+            if (HIPS || CHEST) root.updateMatrixWorld(true);
             for (const s of [-1, 1]) { const SD = s < 0 ? 'Left' : 'Right', x = s < 0 ? 1 : -1, ph = s < 0 ? sw : -sw;
-              const lift = Math.max(0, s < 0 ? -Math.cos(phase) : Math.cos(phase));
-              chain('leg', SD, V(x * .08, -1, ph * .5 + lift * .25), V(x * .05, -1, ph * .3 - lift * .9), V(0, -.35, 1));
-              chain('arm', SD, V(x * .22, -1, -ph * .4), V(x * .12, -1, -ph * .3 + .45), null); }
-            holder.position.y = restY + Math.abs(Math.cos(phase)) * .025;
-          } else {
-            for (const s of [-1, 1]) { const SD = s < 0 ? 'Left' : 'Right', x = s < 0 ? 1 : -1;
-              chain('leg', SD, V(x * .07, -1, 0), V(x * .06, -1, -.02), V(0, -.35, 1));
-              chain('arm', SD, V(x * (.26 + br * .01), -1, .02), V(x * .14, -1, .25), null); }
+              const lift = Math.max(0, s < 0 ? -cw : cw), back = Math.max(0, -ph);
+              chain('leg', SD, L(V(x * .07, -1, 0), V(x * .08, -1, ph * .55 + lift * .3)), L(V(x * .06, -1, -.02), V(x * .05, -1, ph * .25 - lift * 1.05 - .04)), L(V(0, -.35, 1), V(0, -.35 + lift * .3 - back * .25, 1)));
+              chain('arm', SD, L(V(x * (.26 + br * .01), -1, .02), V(x * .21, -1, -ph * .42)), L(V(x * .14, -1, .25), V(x * .1, -1, -ph * .3 + .5 + back * .35)), null); }
+            holder.position.y = restY + (Math.abs(cw) * .032 - .014) * w; holder.position.x = sw * .012 * w;
           }
           if (HEAD) { const b = HEAD; b.rotation.y += Math.sin(t * .37 + phase) * .08 * (speed > 0 ? .3 : 1); }
         },
