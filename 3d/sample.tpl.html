@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Character sample: anime Tess and Matt</title>
+<meta name="claude:search" content="A 3D character sample for a cozy story game: two anime-style characters, a woman with long strawberry-blonde hair and a taller man with short brown hair, standing on a wooden deck by a fire at night. Buttons switch between standing, walking and sitting.">
+<style>html,body{margin:0;height:100%;background:#0a0c1a;overflow:hidden;font-family:system-ui,sans-serif;color:#f3e6d6}
+#cap{position:fixed;left:16px;bottom:16px;background:rgba(10,8,20,.6);padding:10px 14px;border-radius:10px;font-size:14px;line-height:1.4;max-width:60vw}
+#cap b{color:#ffc98a}#cap small{opacity:.6}
+.btns{position:fixed;right:16px;bottom:16px;display:flex;gap:8px}
+.btns button{background:rgba(255,220,180,.14);color:#f3e6d6;border:1px solid rgba(255,220,180,.3);border-radius:8px;padding:8px 12px;font-size:14px}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px}
+</style>
+<script src="models/tess.glb.js"></script><script src="models/matt.glb.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<div id="load">Loading characters…</div>
+<div id="cap"><b>Character sample</b> · Tess and Matt, anime style<br>Drag to turn · pinch or scroll to zoom<br><small>Base models: “Taila” by Partaevil and “Anime Character Model - Boy” by VR Avatars (Sketchfab, CC BY 4.0), recolored.</small></div>
+<div class="btns"><button id="bStand">Stand</button><button id="bWalk">Walk</button><button id="bSit">Sit</button></div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+/*GLBCHAR*/
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;document.body.appendChild(R.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#0b0e22');scene.fog=new THREE.FogExp2('#0b0e22',.05);
+const cam=new THREE.PerspectiveCamera(30,innerWidth/innerHeight,.05,100);cam.position.set(.4,1.5,4.4);
+const ctl=new OrbitControls(cam,R.domElement);ctl.target.set(0,1.05,0);ctl.enableDamping=true;ctl.minDistance=1;ctl.maxDistance=9;ctl.maxPolarAngle=Math.PI*.52;
+window.__cam=cam;window.__ctl=ctl;
+scene.add(new THREE.HemisphereLight('#8a9ae0','#30200c',1.0));
+const key=new THREE.PointLight('#ffa060',14,9,1.5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0005;key.shadow.normalBias=.02;scene.add(key);
+const rim=new THREE.DirectionalLight('#9fb8ff',1.6);rim.position.set(-2,3,-3);scene.add(rim);
+const fill=new THREE.DirectionalLight('#ffe2c8',.7);fill.position.set(-1,2,3);scene.add(fill);
+const deck=new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.5,.12,64),new THREE.MeshStandardMaterial({color:'#7a5232',roughness:.85}));deck.position.y=-.06;deck.receiveShadow=true;scene.add(deck);
+for(let i=-10;i<=10;i++){const l=new THREE.Mesh(new THREE.BoxGeometry(.01,.005,4.7),new THREE.MeshBasicMaterial({color:'#3a2414'}));l.position.set(i*.23,.002,0);scene.add(l)}
+const bowl=new THREE.Mesh(new THREE.CylinderGeometry(.35,.25,.3,32),new THREE.MeshStandardMaterial({color:'#5a5a58',roughness:.6,metalness:.4}));bowl.position.set(1.4,.15,1.5);bowl.castShadow=true;scene.add(bowl);
+const FL=[];const fm=new THREE.MeshBasicMaterial({color:'#ffae55',transparent:true,opacity:.6,blending:THREE.AdditiveBlending,depthWrite:false});
+const fgeo=(()=>{const p=[];for(let i=0;i<=16;i++){const v=i/16;p.push(new THREE.Vector2(.09*Math.sin(Math.PI*Math.pow(v,.7))*(1-v*.55),v*.5))}return new THREE.LatheGeometry(p,16)})();
+for(let i=0;i<6;i++){const f=new THREE.Mesh(fgeo,fm);f.position.set(1.4+Math.cos(i)*.12,.3,1.5+Math.sin(i)*.12);scene.add(f);FL.push(f)}
+key.position.set(1.4,.8,1.5);
+const chair=(x,z,ry)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;const m=new THREE.MeshStandardMaterial({color:'#3d4a5a'});const b=(w,h,d,X,Y,Z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(X,Y,Z);o.castShadow=o.receiveShadow=true;g.add(o)};b(.55,.06,.55,0,.42,0);b(.55,.7,.06,0,.78,-.28);for(const sx of[-.25,.25])for(const sz of[-.22,.22])b(.05,.42,.05,sx,.21,sz);g.visible=false;scene.add(g);return g};
+const chairs=[chair(-.45,-.1,.25),chair(.45,-.1,-.25)];
+const sg=new THREE.BufferGeometry(),sp=[];for(let i=0;i<500;i++){const a=Math.random()*6.28,e=Math.random()*1.2+.1,r=40;sp.push(Math.cos(a)*Math.cos(e)*r,Math.sin(e)*r,Math.sin(a)*Math.cos(e)*r)}sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:'#fff',size:.12,fog:false})));
+const comp=new EffectComposer(R);comp.addPass(new RenderPass(scene,cam));comp.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.4,.5,.9));comp.addPass(new OutputPass());
+const [TT,MT]=await Promise.all([
+  loadGlbChar(THREE,GLTFLoader,SkeletonUtils,window.__GLB.tess,{height:1.63,recolor:{hair:'#f0b080'}}),
+  loadGlbChar(THREE,GLTFLoader,SkeletonUtils,window.__GLB.matt,{height:1.88,hide:['catear'],slim:{tops:.28,bottoms:.15,'body_00_skin':.55},recolor:{hair:'#d9bf85',tops:'#151518',bottoms:'#3f6496',shoes:'#1a1a1c'},flat:['tops','bottoms','shoes'],scale:{skin:.82}}),
+]);
+const tess=TT.spawn(),matt=MT.spawn();
+tess.root.position.set(-.45,0,0);tess.root.rotation.y=.25;matt.root.position.set(.45,0,0);matt.root.rotation.y=-.25;scene.add(tess.root,matt.root);
+document.getElementById('load').remove();
+let mode='stand';const setMode=m=>{mode=m;for(const c of[tess,matt])c.setPose(m==='sit'?'sit':'stand');chairs.forEach(c=>c.visible=m==='sit')};window.__setMode=setMode;
+bStand.onclick=()=>setMode('stand');bWalk.onclick=()=>setMode('walk');bSit.onclick=()=>setMode('sit');
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight);comp.setSize(innerWidth,innerHeight)});
+const clock=new THREE.Clock();
+function tick(){const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+ for(const c of[tess,matt])c.update(t,dt,mode==='walk'?1:0);
+ const fl=1+Math.sin(t*11)*.08+Math.sin(t*23.7)*.05;key.intensity=14*fl;FL.forEach((f,i)=>{f.scale.y=.8+.4*Math.abs(Math.sin(t*(6+i)+i));f.rotation.z=Math.sin(t*3+i)*.15});
+ ctl.update();comp.render();requestAnimationFrame(tick)}
+window.__ready=1;tick();
+</script></body></html>
