@@ -638,6 +638,11 @@ S.house={light:{ambient:'#8a7a8a',win:'rgba(110,140,210,.45)',lights:()=>[{x:240
     hint('Walk with arrows / WASD. Press Space near someone to talk. Go say hi to Tess.');
   }
 };
+function cineOn(a,b,o){if(!(window.R3&&R3.active&&R3.active()))return;o=o||{};const K=1/20,A=typeof a==='string'?ent(a):a,B=typeof b==='string'?ent(b):b;if(!A)return;const BB=B||A;
+  const x=(A.x+BB.x)/2*K,z=(A.y+BB.y)/2*K,h=o.h||1.35,r=o.r||3.2,sd=o.side||1,a0=(o.a0??-.5)*sd,a1=(o.a1??.35)*sd;
+  const P=t=>[x+Math.sin(t)*r,h+.35,z+Math.cos(t)*r];
+  window.__cine={t0:performance.now()/1000,shots:[{a:P(a0),b:P(a1),la:[x,h,z],lb:[x,h,z],d:o.d||14,fov:o.fov||38}]};}
+function cineOff(){const c=window.__cine;if(!c)return;c.out=performance.now()/1000;setTimeout(()=>{if(window.__cine===c)window.__cine=null},360);}
 async function cine(tid,o){if(!(window.R3&&R3.active&&R3.active()))return;o=o||{};const e=tid&&ent(tid);const K=1/20,x=(e?e.x:240)*K,z=(e?e.y:150)*K,h=e?(e.sit?1.0:1.45):1.2,sd=o.side||1;
   const ind=!(S[G.sceneName]&&S[G.sceneName].light&&/wedding|faire|lake/.test(G.sceneName));const shots=[{a:ind?[x-3*sd,4.6,z+7]:[x-4.5*sd,5.6,z+10],b:ind?[x+2*sd,2.8,z+6]:[x+2.5*sd,3.2,z+7.5],la:ind?[x,.6,z-2]:[x,1.8,z-4],lb:[x,1.1,z],d:4.2,fov:46},
     (e&&e.dir==='up'?(ind?{a:[x+1.5*sd,h+1.0,z-1.9],b:[x+1.0*sd,h+.8,z-1.5],la:[x,h-.15,z],lb:[x,h-.1,z],d:3.4,fov:38}:{a:[x+1.9*sd,h,z-1.9],b:[x+1.2*sd,h+.05,z-1.5],la:[x,h,z],lb:[x,h,z],d:3.4,fov:36}):{a:[x+1.7*sd,h-.05,z+3.4],b:[x+.9*sd,h+.05,z+2.3],la:[x,h,z],lb:[x,h,z],d:3.4,fov:34})];
@@ -706,6 +711,7 @@ S.bar={light:{ambient:'#6a5a7e',bloom:.35,lights:()=>[{x:380,y:150,r:150,c:'rgba
 };
 async function guyTalk(){
   if(G.f.guy)return;
+  cineOn('guy','tess',{r:2.8,h:1.4});
   await say('Guy',"Hey man, me and her are talking.");
   const c=await choose(['"Hey. She\'s with us. Give her some space."','"Back off, man."','Stand there silently, radiating big-brother energy']);
   if(c===2){await nar("You stand there. Silently. For an uncomfortably long time.");}
@@ -715,6 +721,7 @@ async function guyTalk(){
   await say('Tess',"Thank you. Seriously. He would NOT take a hint.");
   await think("I didn't even think about it. I just didn't want anybody bothering her.");
   await think("...Huh.");
+  cineOff();
   await setShield(60,'💥 Heart shield cracked! 60%');
   G.f.guy=true;hint('Talk to Hannah on the dance floor.');
 }
@@ -754,9 +761,9 @@ async function frankTalk(){
   await say('Hannah',"Wait. I've never seen Filthy Frank.");
   await say('Matt',"That's a crime. Sit down. This is happening.");
   G.f.frank=true;hint('');
-  const h=ent('hannah'),t=ent('tess');
+  const h=ent('hannah'),t=ent('tess');cineOn(h,t,{r:3.4,h:1.0,a0:-.7,a1:.5,d:9});
   for(let i=0;i<5;i++){say2(h,['WHAT','NO','HAHAHA','why is he PINK','I hate this (love this)'][i],1.4);await sleep(500);say2(t,['hahaha','STOP','I can\'t','oh my god','AGAIN'][i],1.4,true);await sleep(700);}
-  await think("She's laughing at the exact same parts I am.");
+  await think("She's laughing at the exact same parts I am.");cineOff();
   await say('Tess',"Okay, I need to pee. Where's your bathroom?");
   await say('Matt',"Uh. Down the hall. On the right.");
   t.solid=false;t.sit=false;t.z=0;
@@ -1125,12 +1132,13 @@ async function tessWedding(e){
   G.f.dusk=true;await nar("The sun went down. The string lights came on.");
   await say('Tess',"...It got cold, huh.");
   await choose(['Give her your suit jacket','Give her your suit jacket, with a little bow'],'');
+  cineOn(G.player,t,{r:2.6,h:1.5,a0:-.6,a1:.4,d:12});
   t.look=LOOKS.tessJacket;G.player.look=Object.assign({},LOOKS.mattSuit);sfx.chime();
   await say('Tess',"Oh my god. It's so warm. Thank you.");
   t.blush=1;
   await think("She wore it while the night cooled off. There's a photo of her in my jacket that I still love.");
   G.f.jacket=true;
-  await sleep(500);
+  await sleep(500);cineOff();
   await say('Hannah',"Told you. Years ago. I TOLD you.");
   await nar("And that fall, she took me somewhere I'd somehow never been...");
   save(5);await go('faire');
