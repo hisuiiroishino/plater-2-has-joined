@@ -151,7 +151,7 @@ export async function loadGlbChar(THREE, GLTFLoader, SkeletonUtils, url, opts = 
             if (CHEST) { CHEST.rotation.y -= sw * .19 * w; CHEST.rotation.x += .05 * w; }
             if (HIPS || CHEST) root.updateMatrixWorld(true);
             for (const s of [-1, 1]) { const SD = s < 0 ? 'Left' : 'Right', x = s < 0 ? 1 : -1, ph = s < 0 ? sw : -sw;
-              const lift = Math.max(0, s < 0 ? -cw : cw), back = Math.max(0, -ph);
+              const lift = Math.max(0, s < 0 ? cw : -cw), back = Math.max(0, -ph); // knee lifts while that leg swings forward
               chain('leg', SD, L(V(x * .07, -1, 0), V(x * .08, -1, ph * .55 + lift * .3)), L(V(x * .06, -1, -.02), V(x * .05, -1, ph * .25 - lift * 1.05 - .04)), L(V(0, -.35, 1), V(0, -.35 + lift * .3 - back * .25, 1)));
               chain('arm', SD, L(V(x * (.26 + br * .01), -1, .02), V(x * .21, -1, -ph * .42)), L(V(x * .14, -1, .25), V(x * .1, -1, -ph * .3 + .5 + back * .35)), null); }
             holder.position.y = restY + (Math.abs(cw) * .032 - .014) * w; holder.position.x = sw * .012 * w;
