@@ -1105,14 +1105,10 @@ async function tessWedding(e){
   hint('');t.wander=null;t.path=null;face(t,G.player);
   await say('Tess',"That's everything. That's EVERYTHING. I'm done. I'm off duty.");
   {const h=ent('hannah'),m=ent('myley');
-   await say('Hannah',"TESS!! It's our song! Get over here, we practiced this!");
-   await say('Tess',"Oh no. Oh YES. Hold that thought, Matt.");
    h.dance=0;m.dance=0;await Promise.all([moveTo(t,240,150,90),moveTo(h,212,150,90),moveTo(m,268,150,90)]);
    for(const e of [t,h,m]){e.dir='down';e.dance=1;}G.f.kpopShow={x:240,y:150};
-   await nar("♪ The bridal party breaks out a full K-pop routine. They absolutely practiced this. ♪");
-   await sleep(7500);
+   await sleep(9000);
    G.f.kpopShow=null;t.dance=0;
-   await think("I didn't know she could do that. I need to see that again. Many times.");
    await moveTo(t,G.player.x+16,G.player.y-4,90);face(t,G.player);face(G.player,t);}
   G.f.dusk=true;await nar("The sun went down. The string lights came on.");
   await say('Tess',"...It got cold, huh.");
