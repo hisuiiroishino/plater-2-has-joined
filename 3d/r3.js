@@ -437,10 +437,13 @@ function addGown(view, kind, h) {
     : kind === 'satin' ? [[0, .42], [.05, .41], [.4, .32], [.8, .2], [1.0, .145], [1.1, .135], [1.18, .13], [1.26, .125]]
     : [[0, .36], [.05, .355], [.45, .27], [.85, .18], [1.0, .145], [1.1, .135], [1.16, .128]];
   const pts = prof.map(([y, r]) => new THREE.Vector2(r * k, y * k));
-  const sk = new THREE.Mesh(new THREE.LatheGeometry(pts, 36), gownMat(kind)); sk.scale.z = .82; sk.castShadow = true; sk.receiveShadow = true; view.g.add(sk);
+  const gw = new THREE.Group(), pv = new THREE.Group(); pv.position.y = 1.15 * k; gw.add(pv); // gown rides on the body (bob, sway, tilt); pv swings the hem from the waist
+  const sk = new THREE.Mesh(new THREE.LatheGeometry(pts, 36), gownMat(kind)); sk.position.y = -1.15 * k; sk.castShadow = true; sk.receiveShadow = true; pv.add(sk);
+  const holder = view.glb && view.v.root.children[0]; if (holder) { const hs = holder.scale.x; gw.scale.setScalar(1 / hs); gw.position.y = -holder.position.y / hs; holder.add(gw); } else view.g.add(gw);
+  view.gown = {gw, pv, sk, holder, prz: 0, ppx: 0, sz: 0, sx: 0};
   if (kind === 'lace') { // long sheer veil and a short train
     const vg = new THREE.PlaneGeometry(.3 * k, 1.55 * k, 6, 12); const a = vg.attributes.position; for (let i = 0; i < a.count; i++) { const y = a.getY(i) / k, x = a.getX(i) / k; a.setZ(i, -(.13 + (1 - (y + .775) / 1.55) * .25) * k - x * x * .8 * k); a.setX(i, x * (1 + (1 - (y + .775) / 1.55) * 1.4) * k); } vg.computeVertexNormals();
-    const veil = new THREE.Mesh(vg, new THREE.MeshStandardMaterial({color: '#ffffff', transparent: true, opacity: .45, roughness: .8, side: THREE.DoubleSide, depthWrite: false})); veil.position.set(0, .8 * k, -.02); view.g.add(veil);
+    const veil = new THREE.Mesh(vg, new THREE.MeshStandardMaterial({color: '#ffffff', transparent: true, opacity: .45, roughness: .8, side: THREE.DoubleSide, depthWrite: false})); veil.position.set(0, .8 * k, -.02); gw.add(veil);
     const tr = new THREE.Mesh(new THREE.CircleGeometry(.5 * k, 24, Math.PI, Math.PI), gownMat(kind)); tr.rotation.x = -Math.PI / 2; tr.position.set(0, .012, -.15 * k); tr.scale.set(.8, 1.3, 1); view.g.add(tr); }
 }
 function addElfEars(v, skin) { // pointed costume ears on the head bone
@@ -497,6 +500,12 @@ function updChar(e, view, dt, t) {
   if (view.sword) view.sword.visible = e.item === 'sword';
   if (hand && e.item === 'sponge' && !view.sponge) { view.sponge = new THREE.Group(); view.sponge.scale.setScalar(1 / hand.getWorldScale(tmpV).x); hand.add(view.sponge); mesh(RB(.12, .07, .08, .02), M('#f5d33a', {roughness: 1}), 0, .08, .03, view.sponge); }
   if (view.sponge) view.sponge.visible = e.item === 'sponge';
+  if (view.gown) { const G_ = view.gown, h = G_.holder, d = Math.max(dt, 1e-3); // skirt follows the hips with a little lag, and flares on the beat when dancing
+    const rz = h ? h.rotation.z : 0, px = h ? h.position.x : 0; const drz = (rz - G_.prz) / d, dpx = (px - G_.ppx) / d; G_.prz = rz; G_.ppx = px;
+    const k1 = Math.min(1, dt * 6); G_.sz += (-drz * .35 - dpx * 1.2 - G_.sz) * k1; G_.sx += ((moved > .25 ? -.06 : 0) - G_.sx) * k1;
+    G_.pv.rotation.z = Math.max(-.25, Math.min(.25, G_.sz)); G_.pv.rotation.x = G_.sx;
+    const dance = e.dance && !sit && moved <= .25, bt = t * 2.2, f = dance ? Math.abs(Math.sin(bt * Math.PI)) : 0;
+    G_.sk.scale.set(1 + f * .09, 1, .82 * (1 + f * .09)); G_.sk.rotation.y = dance ? Math.sin(bt * Math.PI / 2) * .35 : G_.sk.rotation.y * .9; }
 }
 
 /* ---------- particles ---------- */

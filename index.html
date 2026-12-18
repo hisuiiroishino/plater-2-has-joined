@@ -1091,9 +1091,9 @@ S.wedding={light:{get ambient(){return G.f.jacket?'#55507a':G.f.dusk?'#7a6f95':'
 };
 async function tessWedding(e){
   const t=e||ent('tess');
-  if(G.f.jacket){await say('Tess',"I'm keeping this jacket. It's mine now. That's how it works.");return}
+  if(G.f.jacket){await say('Tess',"Thank you for the jacket. Seriously. You're sweet.");return}
   if(!G.f.duties){t.wander=null;
-    await say('Tess',"Matt! Hi! Hi. You look nice. I can't stop, I need bobby pins, the backup bouquet, and Hannah's lipstick, like five minutes ago.");
+    await say('Tess',"Matt! Hi! You look nice. I can't stop, I need bobby pins, the backup bouquet, and Hannah's lipstick, like five minutes ago.");
     await say('Matt',"On it.");
     G.f.duties=true;hint('Find the bobby pins, the backup bouquet, and Hannah\'s lipstick, then bring them to Tess.');
     t.wander={x:120,y:180,w:240,h:60};return}
@@ -1118,9 +1118,9 @@ async function tessWedding(e){
   await say('Tess',"...It got cold, huh.");
   await choose(['Give her your suit jacket','Give her your suit jacket, with a little bow'],'');
   t.look=LOOKS.tessJacket;G.player.look=Object.assign({},LOOKS.mattSuit);sfx.chime();
-  await say('Tess',"Oh my god. It's so warm. I'm keeping this.");
+  await say('Tess',"Oh my god. It's so warm. Thank you.");
   t.blush=1;
-  await think("She wore it the rest of the night. Every picture from that wedding, she's in my jacket.");
+  await think("She wore it while the night cooled off. There's a photo of her in my jacket that I still love.");
   G.f.jacket=true;
   await sleep(500);
   await say('Hannah',"Told you. Years ago. I TOLD you.");
