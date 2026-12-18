@@ -1162,7 +1162,7 @@ S.faire={light:{ambient:'#fff0d8',rays:true,bloom:0},particles:['leaves'],music:
     prop('turkey',400,166,52,10,tent('#2e5a7a','#f1e2c0','BBQ'),{talk:async()=>{if(G.f.bbq){await think("She is still talking about that brisket.");return}G.f.bbq=true;await say('Tess',"BBQ. With mac and cheese. Don't look at me like that, I'm off my diet for one day.");await think("She loves meat more than anyone I've ever met. It's one of her best qualities.");}}),
     prop('ring',384,252,70,8,e=>{const b=boxOf(e);cx.strokeStyle='#e8d8a8';cx.lineWidth=2;cx.strokeRect(b.x,b.y-26,b.w,30);cx.lineWidth=1;cx.fillStyle='#6b4a2a';[[b.x,b.y-26],[b.x+b.w,b.y-26],[b.x,b.y+4],[b.x+b.w,b.y+4]].forEach(([a,c])=>cx.fillRect(a-1,c-6,3,8));
       cx.fillStyle='#f1e2c0';cx.fillRect(b.x+b.w/2-24,b.y-40,48,10);cx.fillStyle='#4a2a14';cx.font='bold 6px Verdana';cx.textAlign='center';cx.fillText('DUELING RING',b.x+b.w/2,b.y-33);cx.textAlign='left';},{solid:false,talk:duelTalk}),
-    P('tess',258,250,'up',{look:LOOKS.tessRen,follow:true,solid:false,talk:async()=>{await say('Tess',G.f.ears?"I'm never taking these off. This is who I am now.":"Matt. MATT. The elf ear stall. Go. Now.");}}),
+    P('tess',258,250,'up',{look:LOOKS.tessRen,follow:true,solid:false,talk:async()=>{await say('Tess',G.f.ears?"I'm never taking these off. This is who I am now.":"You're still staring at that elf ear stall, aren't you? Go on.");}}),
     TREE(22,150,'oak',1,'fall'),TREE(458,150,'oak',1,'fall'),TREE(36,284,'oak',1.1,'fall'),TREE(160,286,'pine',.9),TREE(316,286,'oak',1,'fall'),TREE(462,286,'pine',1),
     P('c40',40,126,'up',{look:LOOKS.friend,solid:true}),P('c62',62,127,'up',{look:LOOKS.bro1,solid:true}),P('c84',84,124,'up',{look:LOOKS.hannah,solid:true}),P('c108',108,124,'up',{look:LOOKS.pal2,solid:true}),P('c132',132,128,'up',{look:LOOKS.bro1,solid:true}),P('c156',156,128,'up',{look:LOOKS.friend2,solid:true}),P('c178',178,124,'up',{look:LOOKS.bro2,solid:true}),P('c302',302,127,'up',{look:LOOKS.guy,solid:true}),P('c326',326,124,'up',{look:LOOKS.friend2,solid:true}),P('c350',350,124,'up',{look:LOOKS.hannah,solid:true}),P('c372',372,127,'up',{look:LOOKS.bro1,solid:true}),P('c396',396,128,'up',{look:LOOKS.bro2,solid:true}),P('c420',420,125,'up',{look:LOOKS.bro1,solid:true}),P('c444',444,128,'up',{look:LOOKS.guy,solid:true}),
     prop('hay1',140,190,22,6,hay),prop('hay2',330,190,22,6,hay),prop('hay3',300,252,22,6,hay),prop('bar1',124,176,12,5,barrel),prop('bar2',438,176,12,5,barrel),prop('pk1',150,198,10,4,pumpkin),prop('pk2',164,200,10,4,pumpkin),prop('pk3',318,200,10,4,pumpkin),prop('pk4',420,270,10,4,pumpkin),prop('pk5',60,240,10,4,pumpkin),
@@ -1180,7 +1180,9 @@ w:1,h:1,solid:false,draw:e=>knight(e.x,e.y,'#c0392b',1)},
     await card(5,'Huzzah!','Fall · My first Renaissance fair');
     await nar("Tess took me to my very first Renaissance fair.");
     await think("A fantasy-novel nerd who had never been to a Ren fair. She was appalled. Rightfully.");
-    await say('Tess',"Okay. First stop: elf ears. Non-negotiable.");
+    await say('Tess',"Okay. Where do you want to go first?");
+    await think("Then I saw it. A stall selling elf ears.");
+    await say('Matt',"Oh. Oh, we're doing that.");
     hint('Find the elf ear stall. (Tess will follow you.)');
   }
 };
@@ -1197,7 +1199,7 @@ async function earsTalk(){
   G.f.ears=true;hint('The joust is starting! Watch from the arena fence.');
 }
 async function joustTalk(){
-  if(!G.f.ears){await think("The joust doesn't start for a bit. Tess is staring meaningfully at the elf ear stall.");return}
+  if(!G.f.ears){await think("The joust doesn't start for a bit. I can't stop looking at that elf ear stall. We're doing that.");return}
   if(G.f.joust){await think("The knights are watering their horses. Very majestic. Slightly smelly.");return}
   hint('');
   await say('Herald',"LORDS AND LADIES! The JOUST begins!");
