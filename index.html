@@ -627,6 +627,7 @@ S.house={light:{ambient:'#8a7a8a',win:'rgba(110,140,210,.45)',lights:()=>[{x:240
   async enter(){
     save(1);shieldHud(false);
     await card(1,'The Setup','Last winter · Dad\'s (very large) house');
+    await cine('tess');
     await nar("Hannah and Tess work together at Dr. Kirsch's chiropractic office down in Detroit. Over the years, they became good friends.");
     await nar("They even got to dress up and go to a conference together with Dr. Kirsch. (Hard boss. Fair boss.)");
     await nar("And for years, Hannah has had one mission: set Tess up with Myley's brother.\n\nThat's me.");
@@ -637,6 +638,13 @@ S.house={light:{ambient:'#8a7a8a',win:'rgba(110,140,210,.45)',lights:()=>[{x:240
     hint('Walk with arrows / WASD. Press Space near someone to talk. Go say hi to Tess.');
   }
 };
+async function cine(tid,o){if(!(window.R3&&R3.active&&R3.active()))return;o=o||{};const e=tid&&ent(tid);const K=1/20,x=(e?e.x:240)*K,z=(e?e.y:150)*K,h=e?(e.sit?1.0:1.45):1.2,sd=o.side||1;
+  const ind=!(S[G.sceneName]&&S[G.sceneName].light&&/wedding|faire|lake/.test(G.sceneName));const shots=[{a:ind?[x-3*sd,4.6,z+7]:[x-4.5*sd,5.6,z+10],b:ind?[x+2*sd,2.8,z+6]:[x+2.5*sd,3.2,z+7.5],la:ind?[x,.6,z-2]:[x,1.8,z-4],lb:[x,1.1,z],d:4.2,fov:46},
+    (e&&e.dir==='up'?(ind?{a:[x+1.5*sd,h+1.0,z-1.9],b:[x+1.0*sd,h+.8,z-1.5],la:[x,h-.15,z],lb:[x,h-.1,z],d:3.4,fov:38}:{a:[x+1.9*sd,h,z-1.9],b:[x+1.2*sd,h+.05,z-1.5],la:[x,h,z],lb:[x,h,z],d:3.4,fov:36}):{a:[x+1.7*sd,h-.05,z+3.4],b:[x+.9*sd,h+.05,z+2.3],la:[x,h,z],lb:[x,h,z],d:3.4,fov:34})];
+  const c=window.__cine={t0:performance.now()/1000,shots};let skip=false;const sk=ev=>{if(performance.now()/1000-c.t0>.8)skip=true};addEventListener('keydown',sk,true);addEventListener('pointerdown',sk,true);
+  const total=shots.reduce((a,b)=>a+b.d,0);while(!skip&&performance.now()/1000-c.t0<total)await sleep(50);
+  removeEventListener('keydown',sk,true);removeEventListener('pointerdown',sk,true);c.out=performance.now()/1000;await sleep(350);window.__cine=null;G.keys={};}
+async function cutscene(n){if(window.CUT&&CUT.SCENES[n]){G.keys={};await CUT.play(n);G.keys={};}}
 async function hannahDinner(){
   if(!G.f.dinner){await say('Hannah',"She's right there, Matt. Sit. Talk. She doesn't bite.");return}
   await say('Hannah',"Okay! Dinner's done. Who's coming out to the bar?");
@@ -664,6 +672,7 @@ async function tessDinner(){
     while(c===0){await think("No! Too normal. Stick to the plan.");c=await choose(r.o,r.p);}
     for(const [who,txt] of r.r[c-1]){if(who==='think')await think(txt);else await say(who,txt);}
   }
+  await cutscene('dinner');
   await think("She asked follow-up questions. She has her OWN nerd opinions. She's funny. She didn't judge me once.");
   await think("This was not the plan.");
   await setShield(75,'💥 Heart shield cracked! 75%');
@@ -829,6 +838,7 @@ S.lake={light:{ambient:'#efe2d2',win:'rgba(255,245,215,.7)',winR:60,bloom:.12},p
   async enter(){
     shieldHud(true);
     await card(2,'Higgins Lake','June · Dad\'s lake house');
+    await cine(null);
     await nar("Friday. Driving home from work.");
     await phone('Hannah',[{t:'Fri 7:48 PM'},{m:"MATTTT"},{m:"come to the lake houseeee"},{m:"its my bachelorete party and TESS IS HERE"},{m:"shes singel now!!!! 👀👀"},{m:"come see her"}]);
     await think("Hannah is VERY drunk.");
@@ -982,6 +992,7 @@ S.boat={music:'storm',theme:{},map(){return makeMap('x')},ents(){return[]},start
     await fade(1);
     await nar("🫧 🫧 🫧\n\nSo we warmed up with a bubble bath together. Way too many bubbles, a little bit of laughing, and a lot of romance.");
     await nar("Best way to end a shipwreck.");
+    await cutscene('beachfire');
     await nar("That night, a wood fire down on the beach. Another night talking until the stars moved.\n\nAnother amazing night after.");
     await setShield(0,'💔➜❤️ HEART SHIELD: BROKEN');
     await fade(0);
@@ -1083,6 +1094,7 @@ S.wedding={light:{get ambient(){return G.f.jacket?'#55507a':G.f.dusk?'#7a6f95':'
   async enter(){
     shieldHud(false);
     await card(4,'The Wedding','Myley & Hannah');
+    await cine('tess',{side:-1});
     await nar("Myley and Hannah got married. My girlfriend was one of the bridesmaids.");
     await nar("I was in charge of a different kind of party favor.");
     await think("We barely saw each other all day. She had a LOT of bridesmaid duties.");
@@ -1107,7 +1119,7 @@ async function tessWedding(e){
   {const h=ent('hannah'),m=ent('myley');
    h.dance=0;m.dance=0;await Promise.all([moveTo(t,240,150,90),moveTo(h,212,150,90),moveTo(m,268,150,90)]);
    for(const e of [t,h,m]){e.dir='down';e.dance=1;}G.f.kpopShow={x:240,y:150};
-   await sleep(9000);
+   if(window.CUT)await cutscene('dance');else await sleep(9000);
    G.f.kpopShow=null;t.dance=0;
    await moveTo(t,G.player.x+16,G.player.y-4,90);face(t,G.player);face(G.player,t);}
   G.f.dusk=true;await nar("The sun went down. The string lights came on.");
@@ -1174,6 +1186,7 @@ w:1,h:1,solid:false,draw:e=>knight(e.x,e.y,'#c0392b',1)},
   async enter(){
     shieldHud(false);
     await card(5,'Huzzah!','Fall · My first Renaissance fair');
+    await cine('tess');
     await nar("Tess took me to my very first Renaissance fair.");
     await think("A fantasy-novel nerd who had never been to a Ren fair. She was appalled. Rightfully.");
     await say('Tess',"Okay. Where do you want to go first?");
@@ -1202,7 +1215,8 @@ async function joustTalk(){
   const c=await choose(['Cheer for the Red Knight','Cheer for the Blue Knight'],'Pick your champion:');
   await say('Tess',c===0?"Then I'm Team Blue. May the best knight win.":"Then I'm Team Red. Prepare to lose.");
   const k1=ent('k1'),k2=ent('k2');
-  for(let pass=0;pass<2;pass++){
+  if(window.CUT){await cutscene('joust');}
+  else for(let pass=0;pass<2;pass++){
     k1.x=40;k2.x=440;
     await Promise.all([moveTo(k1,236,60,170),moveTo(k2,244,76,170)]);
     sfx.crack();G.flash=1;toast(pass?'💥 CRACK! The lance shatters!':'💥 Glancing blow!',1500);
@@ -1324,6 +1338,7 @@ S.xmas={light:{ambient:'#7a6e94',win:'rgba(120,150,220,.45)',lights:()=>[{x:240,
   async enter(){
     shieldHud(false);
     await card(7,'Christmas','Now');
+    await cine('tess',{side:-1});
     await think("She's so funny. She's smart, and capable, and she actually takes in my affection instead of letting it go to her head.");
     await think("And she doesn't just put up with my AI writing projects. She encourages them. She told me once she hoped I'd never give up on it.");
     await think("It's Christmas. I wanted to give her something that says all that.");
@@ -1368,7 +1383,7 @@ function showLetter(){return new Promise(res=>{const l=$('letter');$('letterText
   G.panelAction=null;$('letterBtn').onclick=()=>{l.style.display='none';res()};})}
 async function credits(){
   const c=$('credits'),r=$('roll');c.style.display='block';hint('');
-  r.innerHTML=`<h3>Player 2 Has Joined</h3>a true story<br><br><h3>Starring</h3>Tess<br>Matt<br><br><h3>Featuring</h3>Hannah, matchmaker extraordinaire<br>Myley, the best sister<br>Conan, very good boy<br>Dr. Kirsch's office (for introducing Tess and Hannah)<br>One very messy bathroom<br>One very drunk text<br>Higgins Lake<br>A summer storm<br><br><h3>Made by</h3>Matt, for Tess<br><br><h3>Music</h3><span style="font-size:15px">\u201cDreamer\u201d, \u201cMeditation Impromptu 02\u201d, \u201cFunkorama\u201d, \u201cVolatile Reaction\u201d, \u201cCanon in D Major\u201d, \u201cCeltic Impulse\u201d, \u201cJingle Bells Calm\u201d<br>by Kevin MacLeod (incompetech.com)<br>Licensed under Creative Commons: By Attribution 4.0</span><br><br><h3>Merry Christmas ♥</h3><br><br><br><span style="font-size:16px;opacity:.6">tap to return to the title</span>`;
+  r.innerHTML=`<h3>Player 2 Has Joined</h3>a true story<br><br><h3>Starring</h3>Tess<br>Matt<br><br><h3>Featuring</h3>Hannah, matchmaker extraordinaire<br>Myley, the best sister<br>Conan, very good boy<br>Dr. Kirsch's office (for introducing Tess and Hannah)<br>One very messy bathroom<br>One very drunk text<br>Higgins Lake<br>A summer storm<br><br><h3>Made by</h3>Matt, for Tess<br><br><h3>Music</h3><span style="font-size:15px">\u201cDreamer\u201d, \u201cMeditation Impromptu 02\u201d, \u201cFunkorama\u201d, \u201cVolatile Reaction\u201d, \u201cCanon in D Major\u201d, \u201cCeltic Impulse\u201d, \u201cJingle Bells Calm\u201d<br>by Kevin MacLeod (incompetech.com)<br>Licensed under Creative Commons: By Attribution 4.0</span><br><br><h3>Cutscene art</h3><span style="font-size:15px">Painted with Canva AI from our own photos</span><br><br><h3>Merry Christmas ♥</h3><br><br><br><span style="font-size:16px;opacity:.6">tap to return to the title</span>`;
   r.style.transition='none';r.style.top='100%';await sleep(50);
   const h=r.scrollHeight+600;r.style.transition='top 32s linear';r.style.top=(-r.scrollHeight)+'px';
   await new Promise(res=>{const t=setTimeout(res,33000);c.onclick=()=>{clearTimeout(t);res()};G.panelAction=()=>{clearTimeout(t);res()}});

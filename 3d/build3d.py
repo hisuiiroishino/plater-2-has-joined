@@ -39,6 +39,13 @@ for mn in sorted(os.listdir(os.path.join(D, 'music'))):
         mb = base64.b64encode(open(os.path.join(D, 'music', mn), 'rb').read()).decode()
         models += f'window.__MUS=window.__MUS||{{}};window.__MUS["{mn[:-4]}"]="data:audio/mpeg;base64,{mb}";\n'
 
+import io
+from PIL import Image
+for cn in ['dinner', 'fire', 'joust', 'dance']:
+    im = Image.open(os.path.join(D, '..', 'cutscenes', 'gen', cn + '.png')).convert('RGB').resize((1600, 900), Image.LANCZOS)
+    bb = io.BytesIO(); im.save(bb, 'JPEG', quality=84)
+    models += f'window.__CUT=window.__CUT||{{}};window.__CUT["{cn}"]="data:image/jpeg;base64,{base64.b64encode(bb.getvalue()).decode()}";\n'
+models += open(os.path.join(D, '..', 'cutscenes', 'cutscene.js')).read() + '\n'
 head = ('<script>' + models + '</script>\n'
         '<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>\n')
 rep('</head>', head + '</head>')

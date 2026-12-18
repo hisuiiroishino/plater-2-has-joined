@@ -1,0 +1,8 @@
+3d/game.html
+3d/sample.html
+3d/dbg.html
+*.glb.js
+*_base.glb
+src/
+cutscenes/preview.html
+cutscenes/ref/

@@ -9,6 +9,7 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 /*CHARS*/
 
@@ -26,8 +27,9 @@ Object.assign(R.domElement.style, {position: 'absolute', inset: '0', width: '100
 stage.insertBefore(R.domElement, cvs);
 
 const scene = new THREE.Scene();
+const ROOMENV = (() => { try { const pm = new THREE.PMREMGenerator(R); return pm.fromScene(new RoomEnvironment(R), .04).texture; } catch (err) { return null; } })(); // soft studio reflections for indoor PBR furniture/floors
 const cam = new THREE.PerspectiveCamera(36, 1920 / 1152, .1, 200);
-const comp = new EffectComposer(R);
+const comp = new EffectComposer(R, new THREE.WebGLRenderTarget(MOBILE ? 1280 : 1600, MOBILE ? 768 : 960, {type: THREE.HalfFloatType, samples: MOBILE ? 0 : 4}));
 comp.addPass(new RenderPass(scene, cam));
 let ao = null; if (!MOBILE) { try { ao = new GTAOPass(scene, cam, 1600, 960); ao.updateGtaoMaterial({radius: .45, distanceExponent: 1.5, thickness: 1, scale: 1.1, samples: 12}); ao.blendIntensity = .85; comp.addPass(ao); } catch (err) { ao = null; } } // soft contact shadows on computers
 const bloom = new UnrealBloomPass(new THREE.Vector2(MOBILE ? 480 : 800, MOBILE ? 288 : 480), .35, .5, .9);
@@ -79,6 +81,7 @@ function buildWorld() {
   const gp = new THREE.Mesh(new THREE.PlaneGeometry(30 * TILE, 18 * TILE), new THREE.MeshStandardMaterial({map: ground.tex, roughness: .85}));
   gp.rotation.x = -Math.PI / 2; gp.position.set(15 * TILE, 0, 9 * TILE); gp.receiveShadow = true; world.add(gp);
   if (!outdoor && buildFloor(m, th)) gp.visible = false;
+  scene.environment = outdoor ? null : ROOMENV;
   // surrounding ground (outdoors) so the world doesn't end in a void
   if (outdoor) {
     const base = th.grass || '#3f7f3a';
@@ -239,6 +242,21 @@ const PROP = {
   hay(e, g) { mesh(RB(1.0, .55, .6, .08), M('#d9b24a', {roughness: 1}), 0, .28, 0, g); for (const s of [-1, 1]) mesh(RB(.03, .56, .62, .01), M('#a8822a'), s * .2, .28, 0, g); },
   barrel(e, g) { mesh(CYL(.28, .28, .75, 20), M('#7a5030'), 0, .375, 0, g); mesh(CYL(.31, .31, .9, 20), M('#7a5030'), 0, .45, 0, g).scale.set(1, 1, 1); for (const y of [.15, .75]) mesh(new THREE.TorusGeometry(.3, .02, 6, 24), M('#3a3a3a', {metalness: .6}), 0, y, 0, g).rotation.x = Math.PI / 2; },
   pumpkin(e, g) { for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; mesh(SPH(.14, 14, 10), M('#e07a20', {roughness: .7}), Math.cos(a) * .08, .16, Math.sin(a) * .08, g).scale.set(.7, 1, .7); } mesh(CYL(.025, .03, .1, 6), M('#4a5a22'), 0, .32, 0, g); },
+  joustList(e, g) { // the tilt: a long wooden barrier with red/blue cloth, striped pavilions at each end, pennant poles
+    const wood = M('#7a5232', {roughness: .9}), dark = M('#4e3320', {roughness: .9});
+    const x0 = 2.2 - g.position.x, x1 = 21.8 - g.position.x, zc = 3.45 - g.position.z, len = x1 - x0;
+    for (let x = x0; x <= x1 + .01; x += 1.4) { mesh(RB(.16, 1.25, .16, .02), dark, x, .62, zc); }
+    mesh(RB(len, .12, .12, .02), wood, (x0 + x1) / 2, 1.2, zc); mesh(RB(len, .1, .1, .02), wood, (x0 + x1) / 2, .55, zc);
+    const n = Math.round(len / 1.4);
+    for (let i = 0; i < n; i++) { const cx = x0 + .7 + i * 1.4; const cl = mesh(RB(1.3, .6, .03, .01), M(i % 2 ? '#2e6fb0' : '#b8322a', {roughness: 1}), cx, .88, zc + .09);
+      const cr = mesh(RB(.5, .5, .035, .01), M('#e8c64a', {roughness: .6, metalness: .3}), cx, .88, zc + .11); cr.rotation.z = Math.PI / 4; cr.scale.set(.5, .5, 1); }
+    for (const [x, ca, cb] of [[x0 - 1.2, '#b8322a', '#f3e6c8'], [x1 + 1.2, '#2e6fb0', '#f3e6c8']]) { const p = grp(g, x, 0, zc - .6);
+      for (let k = 0; k < 12; k++) { const a0 = k / 12 * Math.PI * 2; const seg = mesh(new THREE.CylinderGeometry(1.3, 1.3, 1.9, 3, 1, true, a0, Math.PI * 2 / 12), M(k % 2 ? ca : cb, {roughness: 1, side: THREE.DoubleSide}), 0, .95, 0, p); }
+      mesh(new THREE.ConeGeometry(1.5, 1.2, 12), M(ca, {roughness: 1}), 0, 2.5, 0, p);
+      mesh(new THREE.CylinderGeometry(.03, .03, .8, 6), dark, 0, 3.4, 0, p); const fl = mesh(new THREE.PlaneGeometry(.6, .32), M(cb, {side: THREE.DoubleSide, roughness: 1}), .3, 3.65, 0, p); fl.userData.flag = 1; }
+    for (const x of [x0 + 3, (x0 + x1) / 2, x1 - 3]) { mesh(new THREE.CylinderGeometry(.05, .06, 4.2, 8), dark, x, 2.1, zc - 1.3);
+      for (let k = 0; k < 2; k++) { const b = mesh(RB(.55, 1.1, .02, .01), M(k ? '#2e6fb0' : '#b8322a', {roughness: 1}), x + (k ? .32 : -.32), 3.4, zc - 1.3); b.userData.flag = 1; } }
+  },
   tent(e, g) { const w = e.w * K; const cA = e.tentA || '#7a2e5a', cB = e.tentB || '#f1e2c0';
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) mesh(CYL(.04, .04, 2.1, 8), M('#6b4a2a'), sx * w / 2, 1.05, sz * .6 - .3, g);
     for (let i = 0; i < 6; i++) { const st = mesh(RB(w / 6, .05, 1.5, .01), M(i % 2 ? cA : cB, {roughness: 1}), -w / 2 + w / 12 + i * w / 6, 2.2, -.3, g); st.rotation.x = 0; }
@@ -327,7 +345,8 @@ function kindOf(e) {
   if (id === 'ring') return 'ring'; if (id === 'arch') return 'arch'; if (id === 'photo') return 'photo';
   if (id === 'tree' && G.sceneName === 'xmas') return 'drawTree'; if (id === 'gift') return 'drawGift';
   if (id === 'table') return 'table';
-  if (id === 'seat' || id === 'arena') return 'none';
+  if (id === 'arena') return 'joustList';
+  if (id === 'seat' || id === 'k1' || id === 'k2') return 'none';
   if (/^(pins|bouquet|lip)$/.test(id)) return 'drawItem';
   if (/^t\d$/.test(id) && G.sceneName === 'wedding') return 'drawRound';
   if (/^chair\d/.test(id)) return 'drawChair';
@@ -446,6 +465,14 @@ function addGown(view, kind, h) {
     const veil = new THREE.Mesh(vg, new THREE.MeshStandardMaterial({color: '#ffffff', transparent: true, opacity: .45, roughness: .8, side: THREE.DoubleSide, depthWrite: false})); veil.position.set(0, .8 * k, -.02); gw.add(veil);
     const tr = new THREE.Mesh(new THREE.CircleGeometry(.5 * k, 24, Math.PI, Math.PI), gownMat(kind)); tr.rotation.x = -Math.PI / 2; tr.position.set(0, .012, -.15 * k); tr.scale.set(.8, 1.3, 1); view.g.add(tr); }
 }
+// anime ink outline: an inverted-hull copy of each skinned mesh, pushed out along its normals and drawn back-faces only
+const OUTMAT = {}; function outlineMat(w) { const k = w.toFixed(5); if (OUTMAT[k]) return OUTMAT[k]; const m = new THREE.MeshBasicMaterial({color: '#24161a', side: THREE.BackSide});
+  m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += normalize(normal) * ' + w.toFixed(5) + ';'); }; m.customProgramCacheKey = () => 'ol' + k; return OUTMAT[k] = m; }
+function addOutline(v) { const holder = v.root.children[0]; const w = .0055 / (holder ? holder.scale.x : 1); const list = [];
+  const skipM = m => !m || m.visible === false || m.transparent || /EYE|FACE|Brow|Lash|Mouth|Highlight|MATCAP/i.test(m.name || '');
+  v.root.traverse(o => { if (!o.isSkinnedMesh || o.userData.outline) return; const ms = Array.isArray(o.material) ? o.material : [o.material]; if (ms.every(skipM)) return; list.push(o); });
+  const NOM = OUTMAT.none || (OUTMAT.none = new THREE.MeshBasicMaterial({visible: false}));
+  for (const o of list) { const ol = new THREE.SkinnedMesh(o.geometry, Array.isArray(o.material) ? o.material.map(m => skipM(m) ? NOM : outlineMat(w)) : outlineMat(w)); ol.userData.outline = true; ol.bind(o.skeleton, o.bindMatrix); ol.position.copy(o.position); ol.quaternion.copy(o.quaternion); ol.scale.copy(o.scale); ol.frustumCulled = false; ol.castShadow = false; ol.receiveShadow = false; ol.visible = o.visible; o.parent.add(ol); } }
 function addElfEars(v, skin) { // pointed costume ears on the head bone
   const head = v.bones['mixamorigHead'] || v.bones['DEF-spine006']; if (!head) return;
   v.root.updateMatrixWorld(true); const s = 1 / head.getWorldScale(tmpV).x;
@@ -467,6 +494,7 @@ function makeCharView(e) {
   else { if (lid.startsWith('matt')) { L.shades = false; L.shoulder = false; } v = makeChar(THREE, L); v.root.scale.setScalar(vf.v.height / 1.66); }
   g.add(v.root);
   if (L.ears && glb) addElfEars(v, L.skin || '#f0c8a8');
+  if (glb && !MOBILE) try { addOutline(v); } catch (err) { console.warn('outline', err); }
   const out = {g, v, lid, glb, ver: tplVer, last: new THREE.Vector3(), yaw: 0, sword: null, sponge: null}; if (L.gown) addGown(out, L.gown, vf.v.height);
   const sh = new THREE.Mesh(new THREE.CircleGeometry(.28, 24), new THREE.MeshBasicMaterial({color: '#000', transparent: true, opacity: .25, depthWrite: false})); sh.rotation.x = -Math.PI / 2; sh.position.y = .01; g.add(sh);
   return out;
@@ -638,8 +666,13 @@ function updCamera(dt) {
     if (G.f.sat && dlg) { want.set(10.85, 1.25, 7.0); look.set(10.85, 1.05, 14); kk = 1.6; fov = 50; }           // over the fire, onto Matt & Tess with the lake behind them
     else if (!G.f.sat && since < 5) { want.set(12, 3.6, 2.4); look.set(12, 5.5, 26); kk = 8; fov = 58; } }    // establishing shot over the party to the lake
   if (G.f.kpopShow) { const k = G.f.kpopShow; want.set(k.x * K, 1.7, k.y * K + 4.6); look.set(k.x * K, 1.0, k.y * K - 1); kk = 3; fov = 42; }
+  let snap = false;
+  if (window.__cine) { const c = window.__cine, el = performance.now() / 1000 - c.t0; let i = 0, s0 = 0; while (i < c.shots.length - 1 && el > s0 + c.shots[i].d) { s0 += c.shots[i].d; i++; }
+    const sh = c.shots[i], u = Math.min(1, (el - s0) / sh.d), e = u * u * (3 - 2 * u), L3 = (a, b) => [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e];
+    want.set(...L3(sh.a, sh.b)); look.set(...L3(sh.la, sh.lb)); fov = sh.fov || 40; snap = c.shot !== i; c.shot = i; }
   if (window.__camOverride) { const o = window.__camOverride; want.set(...o.pos); look.set(...o.look); kk = 50; fov = o.fov || 30; }
-  const k = Math.min(1, dt * kk); camPos.lerp(want, k); camLook.lerp(look, k);
+  const k = snap ? 1 : window.__cine ? Math.min(1, dt * 30) : Math.min(1, dt * kk); camPos.lerp(want, k); camLook.lerp(look, k);
+  if (snap) cam.fov = fov;
   if (Math.abs(cam.fov - fov) > .05) { cam.fov += (fov - cam.fov) * k; cam.updateProjectionMatrix(); }
   cam.position.copy(camPos); cam.lookAt(camLook); backdrop.position.copy(camPos);
   sun.position.set(camLook.x - 8, 14, camLook.z - 6); sun.target.position.copy(camLook);
@@ -658,6 +691,8 @@ function overlay() {
   if (G.sceneName === 'fire' && G.f.clock) { mc.fillStyle = 'rgba(0,0,0,.6)'; mc.beginPath(); mc.roundRect(1580, 1000, 300, 100, 16); mc.fill(); mc.fillStyle = '#ff6'; mc.font = 'bold 64px monospace'; mc.fillText(G.f.clock, 1620, 1075); }
   if (G.flash > 0) { mc.fillStyle = `rgba(255,255,255,${G.flash * .6})`; mc.fillRect(0, 0, 1920, 1152); }
   mc.drawImage(VIG, 0, 0, 1920, 1152);
+  if (window.__cine) { const c = window.__cine, now = performance.now() / 1000, inn = Math.min(1, (now - c.t0) / .5), out = c.out ? Math.max(0, 1 - (now - c.out) / .35) : 1, bh = 150 * inn * out;
+    mc.fillStyle = '#000'; mc.fillRect(0, 0, 1920, bh); mc.fillRect(0, 1152 - bh, 1920, bh); }
 }
 
 /* ---------- bathroom-cleaning minigame in 3D (2D mini coords: 480x288, 1/60 m per px) ---------- */
